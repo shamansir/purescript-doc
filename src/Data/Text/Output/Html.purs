@@ -15,6 +15,7 @@ import Data.Text.Format
     ( Tag(..), Format(..), Align(..), Term(..), Definition(..), TermAndDefinition(..)
     , Url(..), HLevel(..), Anchor(..), FootnoteId(..), ProgrammingLanguage(..), Bullet(..)
     , Indent(..), ImageParams(..), ImageSide(..), QuoteOf(..), ChunkId(..), ChunkClass(..)
+    , Timestamp(..), momentToIsoString, timestampToString
     , WrapKind(..)
     )
 import Data.Text.Output (layout) as O
@@ -73,6 +74,7 @@ instance Renderer Html where
         WithId _ _ _ -> S.Full
         WithClass _ _ _ -> S.Full
         Custom _ _ _ -> S.Full
+        Stamp _ -> S.Full
 
     layout :: Proxy Html -> Tag -> Doc
     layout = const $ case _ of
@@ -162,6 +164,7 @@ instance Renderer Html where
         WithId wk (ChunkId chId) tag -> wrapAttr (tagByWrapKind wk) "id" chId tag
         WithClass wk (ChunkClass chClass) tag -> wrapAttr (tagByWrapKind wk) "class" chClass tag
         Custom name attrs tag -> wrapAttrsE name attrs tag
+        Stamp timestamp@(Timestamp ts) -> wrapAttr' "time" "datetime" (momentToIsoString ts.from) $ D.text $ timestampToString timestamp
         where
             -- b bullet (index /\ doc) = bulletPrefix index bullet /\ doc
             indent (Indent n) = wrapS "div" ("margin-left:" <> show (n * 8) <> "px")

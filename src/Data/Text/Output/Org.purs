@@ -13,7 +13,7 @@ import Data.Text.Format
     ( Tag(..), Format(..), Align(..), Term(..), Definition(..), Url(..), HLevel(..), Anchor(..)
     , FootnoteId(..), ProgrammingLanguage(..), Indent(..), TermAndDefinition(..), Bullet(..)
     , ImageParams(..), ImageSide(..), QuoteOf(..), ChunkId(..), WrapKind(..)
-    , bulletPrefix, hLevelToInt
+    , bulletPrefix, hLevelToInt, timestampToOrgString
     )
 import Data.Text.Output (OutputKind, class Renderer, Support)
 import Data.Text.Output (Support(..)) as S
@@ -120,6 +120,7 @@ instance Renderer Org where
         WithId _ _ tag -> layout tag
         WithClass _ _ tag -> layout tag -- FIXME
         Custom _ _ tag -> layout tag -- FIXME
+        Stamp timestamp -> D.text $ timestampToOrgString timestamp
         where
             b bullet (index /\ doc) = bulletPrefix index bullet /\ doc
             htmlattr attrName attrValue = D.mark "#+ATTR_HTML:" $ D.text (":" <> attrName) <> D.space <> D.text attrValue

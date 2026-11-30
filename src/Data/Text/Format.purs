@@ -7,10 +7,12 @@ import Data.Array (singleton)
 import Data.Either (Either(..)) as E
 import Data.Either (Either)
 import Data.Bounded (top, bottom)
+import Data.Date (Date, year, month, day, weekday)
+import Data.Time (Time, hour, minute)
 import Data.Enum (class Enum, fromEnum, toEnum, pred, succ)
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Newtype (class Newtype)
-import Data.String (joinWith) as String
+import Data.String (joinWith, take, length) as String
 import Data.String.CodeUnits (singleton) as String
 import Data.Tuple.Nested ((/\), type (/\))
 
@@ -55,6 +57,17 @@ derive newtype instance Show Definition
 derive newtype instance Show Caption
 derive newtype instance Show QuoteOf
 
+derive instance Eq Indent
+derive instance Eq FootnoteId
+derive instance Eq Anchor
+derive instance Eq ProgrammingLanguage
+derive instance Eq Url
+derive instance Eq Term
+derive instance Eq Definition
+derive instance Eq TermAndDefinition
+derive instance Eq Caption
+derive instance Eq ImageParams
+derive instance Eq QuoteOf
 derive instance Eq HLevel
 derive instance Ord HLevel
 
@@ -120,6 +133,39 @@ data Bullet
     -- ..
 
 
+-- | The kind of the timestamp, as in `org`: just a moment or the scheduling of the task
+data When
+    = At
+    | Scheduled
+    | Deadline
+    | Closed
+
+
+-- | The date with optional time, only hours and minutes of the time are used
+data Moment = Moment Date (Maybe Time)
+
+
+-- | The repeater and/or the warning period, as in `org`: `+1w`, `++1d`, `.+1m`, `-2d`, `+1w -2d`
+newtype Repeater = Repeater String
+
+
+newtype Timestamp =
+    Timestamp
+        { when :: When
+        , from :: Moment
+        , to :: Maybe Moment
+        , repeat :: Maybe Repeater
+        }
+
+
+derive instance Eq When
+derive instance Eq Moment
+derive instance Newtype Repeater _
+derive instance Eq Repeater
+derive instance Newtype Timestamp _
+derive instance Eq Timestamp
+
+
 newtype ChunkId = ChunkId String
 newtype ChunkClass = ChunkClass String
 
@@ -152,6 +198,7 @@ data Tag
     | Newpage
     | Pagebreak (Maybe Int)
     | Custom String (Array (String /\ String)) Tag
+    | Stamp Timestamp
 
 
 -- TODO: binary operators for tags
@@ -160,6 +207,16 @@ data Tag
 data ImageSide -- FIXME: reuse come other type
     = Auto
     | Px Int
+
+
+derive instance Eq Align
+derive instance Eq Format
+derive instance Eq Bullet
+derive instance Eq ChunkId
+derive instance Eq ChunkClass
+derive instance Eq WrapKind
+derive instance Eq ImageSide
+derive instance Eq Tag
 
 
 instance Semigroup Tag where
@@ -579,11 +636,113 @@ traverse f = case _ of
     WithId wk id tag -> f $ WithId wk id $ traverse f tag
     WithClass wk cl tag -> f $ WithClass wk cl $ traverse f tag
     Custom name args tag -> f $ Custom name args $ f tag
+    Stamp timestamp -> f $ Stamp timestamp
     where
         traverseDef :: TermAndDefinition -> TermAndDefinition
         traverseDef (TAndD (Term termTag /\ Definition defTag)) =
              TAndD $ Term (traverse f termTag) /\ Definition (traverse f defTag)
 
+
+
+stamp :: When -> Moment -> Tag
+stamp when from = Stamp $ Timestamp { when, from, to : Nothing, repeat : Nothing }
+
+
+-- | `2024-05-01` or `2024-05-01 10:30`
+momentToString :: Moment -> String
+momentToString (Moment date mbTime) =
+    dateToString date <> case mbTime of
+        Just time -> " " <> timeToString time
+        Nothing -> ""
+
+
+-- | `2024-05-01` or `2024-05-01T10:30`, as in HTML
+momentToIsoString :: Moment -> String
+momentToIsoString (Moment date mbTime) =
+    dateToString date <> case mbTime of
+        Just time -> "T" <> timeToString time
+        Nothing -> ""
+
+
+-- | `2024-05-01 Wed` or `2024-05-01 Wed 10:30`, as in `org`
+momentToOrgString :: Moment -> String
+momentToOrgString (Moment date mbTime) =
+    dateToString date <> " " <> String.take 3 (show $ weekday date) <> case mbTime of
+        Just time -> " " <> timeToString time
+        Nothing -> ""
+
+
+dateToString :: Date -> String
+dateToString date =
+    pad 4 (fromEnum $ year date) <> "-" <> pad 2 (fromEnum $ month date) <> "-" <> pad 2 (fromEnum $ day date)
+
+
+timeToString :: Time -> String
+timeToString time =
+    pad 2 (fromEnum $ hour time) <> ":" <> pad 2 (fromEnum $ minute time)
+
+
+pad :: Int -> Int -> String
+pad n v = go $ show v
+    where
+        go str = if String.length str < n then go ("0" <> str) else str
+
+
+-- | The human-readable timestamp: `scheduled 2024-05-01 10:30 – 2024-05-03 (+1w)`
+timestampToString :: Timestamp -> String
+timestampToString (Timestamp ts) =
+    whenPrefix ts.when
+        <> momentToString ts.from
+        <> (case ts.to of
+                Just to -> " – " <> momentToString to
+                Nothing -> "")
+        <> (case ts.repeat of
+                Just (Repeater repeater) -> " (" <> repeater <> ")"
+                Nothing -> "")
+    where
+        whenPrefix = case _ of
+            At -> ""
+            Scheduled -> "scheduled "
+            Deadline -> "deadline "
+            Closed -> "closed "
+
+
+-- | The `org` timestamp: `SCHEDULED: <2024-05-01 Wed 10:30 +1w>`, `<2024-05-01 Wed>--<2024-05-03 Fri>`, `CLOSED: [2024-05-01 Wed]`
+timestampToOrgString :: Timestamp -> String
+timestampToOrgString (Timestamp ts) =
+    whenPrefix ts.when
+        <> wrap (momentToOrgString ts.from <> repeater)
+        <> (case ts.to of
+                Just to -> "--" <> wrap (momentToOrgString to <> repeater)
+                Nothing -> "")
+    where
+        repeater = case ts.repeat of
+            Just (Repeater str) -> " " <> str
+            Nothing -> ""
+        wrap str = case ts.when of
+            Closed -> "[" <> str <> "]"
+            _ -> "<" <> str <> ">"
+        whenPrefix = case _ of
+            At -> ""
+            Scheduled -> "SCHEDULED: "
+            Deadline -> "DEADLINE: "
+            Closed -> "CLOSED: "
+
+
+instance Show When where
+    show = case _ of
+        At -> "at"
+        Scheduled -> "scheduled"
+        Deadline -> "deadline"
+        Closed -> "closed"
+
+
+instance Show Moment where
+    show = momentToString
+
+
+instance Show Timestamp where
+    show = timestampToString
 
 
 levelUp :: Tag -> Tag
@@ -746,6 +905,7 @@ instance Show Tag where
         WithId wrapKind (ChunkId chunkId) tag -> wraparg2 "with-id" (show wrapKind) chunkId $ show tag
         WithClass wrapKind (ChunkClass chunkClass) tag -> wraparg2 "with-class" (show wrapKind) chunkClass $ show tag
         Custom name args tag -> wraparg "custom" name $ show tag
+        Stamp timestamp -> wrap "stamp" $ show timestamp
         where
             just title = "(" <> title <> ")"
             wrap title v = "(" <> title <> ":" <> v <> ")"

@@ -18,7 +18,7 @@ import Data.Text.Format
     ( Tag(..), Format(..), Align(..), Term(..), Definition(..), TermAndDefinition(..)
     , Url(..), HLevel(..), Anchor(..), FootnoteId(..), ProgrammingLanguage(..)
     , Indent(..), ImageParams(..), ImageSide(..), QuoteOf(..)
-    , bulletPrefix, hLevelToInt)
+    , bulletPrefix, hLevelToInt, timestampToString)
 import Data.Text.Output (layout) as O
 import Data.Text.Output (OutputKind, class Renderer, Support)
 import Data.Text.Output (Support(..)) as Sup
@@ -135,6 +135,7 @@ instance Renderer Markdown where
         WithId _ _ tag -> layout tag -- FIXME, implement with Markdown Extensions
         WithClass _ _ tag -> layout tag -- FIXME, implement with Markdown Extensions
         Custom _ _ tag -> layout tag -- FIXME
+        Stamp timestamp -> D.text $ timestampToString timestamp
         where
             b bullet (index /\ doc) = bulletPrefix index bullet /\ doc
             wrap htmlTag = wrap' htmlTag <<< layout

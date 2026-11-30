@@ -14,7 +14,7 @@ import Data.Either (Either(..)) as E
 import Data.Tuple (curry, uncurry)
 import Data.Tuple.Nested ((/\), type (/\))
 import Data.String (joinWith) as String
-import Data.Text.Format (Tag(..), Format(..), Align(..), Term(..), Definition(..), TermAndDefinition(..), Url(..), HLevel(..), Anchor(..), FootnoteId(..), ProgrammingLanguage(..), Indent(..), Bullet(..), ImageParams(..), bulletPrefix)
+import Data.Text.Format (Tag(..), Format(..), Align(..), Term(..), Definition(..), TermAndDefinition(..), Url(..), HLevel(..), Anchor(..), FootnoteId(..), ProgrammingLanguage(..), Indent(..), Bullet(..), ImageParams(..), bulletPrefix, timestampToString)
 import Data.Text.Output (OutputKind, class Renderer, Support)
 import Data.Text.Output (layout) as O
 import Data.Text.Output (Support(..), perform) as S
@@ -79,6 +79,7 @@ instance Renderer Blessed where
         WithId _ _ _ -> S.Partly
         WithClass _ _ _ -> S.Partly
         Custom _ _ _ -> S.Partly
+        Stamp _ -> S.Text
 
     layout :: Proxy Blessed -> Tag -> Doc
     layout = const $ case _ of
@@ -137,6 +138,7 @@ instance Renderer Blessed where
         WithId _ _ tag -> layout tag
         WithClass _ _ tag -> layout tag
         Custom _ _ tag -> layout tag
+        Stamp timestamp -> D.text $ timestampToString timestamp
         where
             b bullet (index /\ doc) = bulletPrefix index bullet /\ doc
             wrap cmd tag = D.bracket "{" (D.text cmd) "}" <> layout tag <> D.bracket "{/" (D.text cmd) "}"
