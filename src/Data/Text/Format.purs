@@ -635,7 +635,7 @@ traverse f = case _ of
     Pagebreak n -> f $ Pagebreak n
     WithId wk id tag -> f $ WithId wk id $ traverse f tag
     WithClass wk cl tag -> f $ WithClass wk cl $ traverse f tag
-    Custom name args tag -> f $ Custom name args $ f tag
+    Custom name args tag -> f $ Custom name args $ traverse f tag
     Stamp timestamp -> f $ Stamp timestamp
     where
         traverseDef :: TermAndDefinition -> TermAndDefinition
