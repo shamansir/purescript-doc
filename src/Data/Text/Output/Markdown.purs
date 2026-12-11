@@ -15,7 +15,7 @@ import Data.Newtype (unwrap)
 import Data.String (joinWith) as String
 
 import Data.Text.Format
-    ( Tag(..), Format(..), Align(..), Term(..), Definition(..), TermAndDefinition(..)
+    ( Node(..), Format(..), Align(..), Term(..), Definition(..), TermAndDefinition(..)
     , Url(..), HLevel(..), Anchor(..), FootnoteId(..), ProgrammingLanguage(..)
     , Indent(..), ImageParams(..), ImageSide(..), QuoteOf(..)
     , bulletPrefix, hLevelToInt, timestampToString)
@@ -43,17 +43,17 @@ foreign import data Markdown :: OutputKind
 markdown = Proxy :: _ Markdown
 
 
-layout :: Tag -> Doc
+layout :: Node -> Doc
 layout = O.layout markdown
 
 
 instance Renderer Markdown where
 
-    supported :: Proxy Markdown -> Tag -> Support
+    supported :: Proxy Markdown -> Node -> Support
     supported _ = case _ of
         _ -> Sup.Full -- FIXME
 
-    layout :: Proxy Markdown -> Tag -> Doc
+    layout :: Proxy Markdown -> Node -> Doc
     layout = const $ case _ of
         Empty -> D.nil
         Plain str -> D.text str

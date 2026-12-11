@@ -25,7 +25,7 @@ import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.String (Pattern(..), Replacement(..), split, trim, take, drop, length, null, replaceAll) as String
 import Data.String.CodeUnits (toCharArray) as String
 
-import Data.Text.Format (Tag(..), Align(..))
+import Data.Text.Format (Node(..), Align(..))
 
 
 data Line
@@ -41,7 +41,7 @@ isTable src =
 
 
 -- | The `Table` tag, the content of the cells is converted with the given function
-parse :: (String -> Tag) -> String -> Maybe Tag
+parse :: (String -> Node) -> String -> Maybe Node
 parse cellTag src =
     if not $ isTable src then Nothing
     else

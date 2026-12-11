@@ -39,7 +39,7 @@ spec = do
         outputsExamples
 
 
-outputsExamples :: Array (F.Tag /\ { html :: String, markdown :: String, blessed :: String, org :: String })
+outputsExamples :: Array (F.Node /\ { html :: String, markdown :: String, blessed :: String, org :: String })
 outputsExamples =
     [ F.s "foo" /\
         { html : "foo", markdown : "foo", blessed : "foo", org : "foo" }

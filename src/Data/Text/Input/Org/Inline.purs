@@ -19,19 +19,19 @@ import Data.Array as Array
 import Data.Maybe (Maybe(..))
 import Data.String.CodeUnits (fromCharArray, toCharArray) as String
 
-import Data.Text.Format (Tag(..), Format(..), Url(..), ProgrammingLanguage(..))
+import Data.Text.Format (Node(..), Format(..), Url(..), ProgrammingLanguage(..))
 
 
-parse :: String -> Tag
+parse :: String -> Node
 parse = String.toCharArray >>> parseChars >>> sequence
 
 
-parseChars :: Array Char -> Array Tag
+parseChars :: Array Char -> Array Node
 parseChars chars = go 0 [] []
     where
         len = Array.length chars
         at i = Array.index chars i
-        go :: Int -> Array Char -> Array Tag -> Array Tag
+        go :: Int -> Array Char -> Array Node -> Array Node
         go i plain acc =
             if i >= len then flush plain acc
             else case element i of
@@ -44,7 +44,7 @@ parseChars chars = go 0 [] []
             if Array.null plain then acc
             else Array.snoc acc $ Plain $ String.fromCharArray plain
 
-        element :: Int -> Maybe { tag :: Tag, next :: Int }
+        element :: Int -> Maybe { tag :: Node, next :: Int }
         element i = link i `or` script i `or` emphasis i
 
         or (Just v) _ = Just v
@@ -122,7 +122,7 @@ isSpace :: Char -> Boolean
 isSpace c = c == ' ' || c == '\t' || c == '\n'
 
 
-sequence :: Array Tag -> Tag
+sequence :: Array Node -> Node
 sequence = case _ of
     [] -> Empty
     [ one ] -> one

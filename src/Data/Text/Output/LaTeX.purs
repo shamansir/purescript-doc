@@ -11,7 +11,7 @@ import Data.Newtype (unwrap)
 import Data.Text.Doc (Doc)
 import Data.Text.Doc as D
 import Data.Text.Format
-    ( Tag(..), Format(..), Align(..), Term(..), Definition(..), Url(..), HLevel(..), Anchor(..)
+    ( Node(..), Format(..), Align(..), Term(..), Definition(..), Url(..), HLevel(..), Anchor(..)
     , FootnoteId(..), ProgrammingLanguage(..), Indent(..), TermAndDefinition(..), Bullet(..)
     , ImageParams(..), ImageSide(..), QuoteOf(..)
     , bulletPrefix, timestampToString
@@ -32,20 +32,20 @@ foreign import data LaTeX :: OutputKind
 latex = Proxy :: _ LaTeX
 
 
-layout :: Tag -> Doc
+layout :: Node -> Doc
 layout = O.layout latex
 
 
 -- FIXME: use Data.Text.Format.Latex helpers
 instance Renderer LaTeX where
 
-    supported :: Proxy LaTeX -> Tag -> Support
+    supported :: Proxy LaTeX -> Node -> Support
     supported _ = case _ of
         _ -> S.Full -- FIXME
 
     -- packages: xcolor, minted, epigraph, csquotes
 
-    layout :: Proxy LaTeX -> Tag -> Doc
+    layout :: Proxy LaTeX -> Node -> Doc
     layout = const $ case _ of
         Empty -> D.nil
         Plain str -> D.text str

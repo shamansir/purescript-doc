@@ -14,7 +14,7 @@ import Data.Either (Either(..)) as E
 import Data.Tuple (curry, uncurry)
 import Data.Tuple.Nested ((/\), type (/\))
 import Data.String (joinWith) as String
-import Data.Text.Format (Tag(..), Format(..), Align(..), Term(..), Definition(..), TermAndDefinition(..), Url(..), HLevel(..), Anchor(..), FootnoteId(..), ProgrammingLanguage(..), Indent(..), Bullet(..), ImageParams(..), bulletPrefix, timestampToString)
+import Data.Text.Format (Node(..), Format(..), Align(..), Term(..), Definition(..), TermAndDefinition(..), Url(..), HLevel(..), Anchor(..), FootnoteId(..), ProgrammingLanguage(..), Indent(..), Bullet(..), ImageParams(..), bulletPrefix, timestampToString)
 import Data.Text.Output (OutputKind, class Renderer, Support)
 import Data.Text.Output (layout) as O
 import Data.Text.Output (Support(..), perform) as S
@@ -36,13 +36,13 @@ foreign import data Blessed :: OutputKind
 blessed = Proxy :: _ Blessed
 
 
-layout :: Tag -> Doc
+layout :: Node -> Doc
 layout = O.layout blessed
 
 
 instance Renderer Blessed where
 
-    supported :: Proxy Blessed -> Tag -> Support
+    supported :: Proxy Blessed -> Node -> Support
     supported _ = case _ of
         Empty -> S.Full
         Plain _ -> S.Full
@@ -81,7 +81,7 @@ instance Renderer Blessed where
         Custom _ _ _ -> S.Partly
         Stamp _ -> S.Text
 
-    layout :: Proxy Blessed -> Tag -> Doc
+    layout :: Proxy Blessed -> Node -> Doc
     layout = const $ case _ of
         Empty -> D.nil
         Plain str -> D.text str
@@ -146,10 +146,10 @@ instance Renderer Blessed where
             ifnec caption = if unwrap caption == "" then D.text "" else (D.text $ unwrap caption) <> D.text ","
 
 
-singleLine :: Tag -> String
+singleLine :: Node -> String
 singleLine = layout >>> D.render { break : D.Space, indent : D.Empty }
 -- render = S.perform blessed { break : D.Space, indent : D.Empty }
 
 
-multiLine :: Tag -> String
+multiLine :: Node -> String
 multiLine = layout >>> D.render { break : D.All, indent : D.Spaces 2 }

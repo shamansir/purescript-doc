@@ -12,7 +12,7 @@ import Test.Spec (Spec, describe)
 import Test.Formatting.Utils (helper)
 
 
-blessedSamples :: Array (F.Tag /\ String)
+blessedSamples :: Array (F.Node /\ String)
 blessedSamples =
     [ F.s "foo" /\ "foo"
     , F.bolds "test" /\ "{bold}test{/bold}"

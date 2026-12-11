@@ -22,8 +22,8 @@ newtype FootnoteId = FootnoteId (Either Int String)
 newtype Anchor = Anchor String
 newtype ProgrammingLanguage = ProgrammingLanguage String
 newtype Url = Url String
-newtype Term = Term Tag
-newtype Definition = Definition Tag
+newtype Term = Term Node
+newtype Definition = Definition Node
 newtype TermAndDefinition = TAndD (Term /\ Definition)
 newtype Caption = Caption String
 newtype ImageParams =
@@ -175,29 +175,29 @@ data WrapKind
     | Inline
 
 
-data Tag
+data Node
     = Empty
     | Plain String
-    | Format Format Tag
-    | Align Align Tag
-    | Split Tag Tag
-    | Pair Tag Tag
-    | Join Tag (Array Tag)
-    | Wrap Tag Tag Tag
-    | Para (Array Tag)
-    | Nest Indent (Array Tag)
+    | Format Format Node
+    | Align Align Node
+    | Split Node Node
+    | Pair Node Node
+    | Join Node (Array Node)
+    | Wrap Node Node Node
+    | Para (Array Node)
+    | Nest Indent (Array Node)
     | Newline
     | Image ImageParams Url
-    | List Bullet Tag (Array Tag) -- The root `Tag`` is optional (if `Empty`) header of the list
+    | List Bullet Node (Array Node) -- The root `Node`` is optional (if `Empty`) header of the list
     | DefList (Array TermAndDefinition)
-    -- | Table (Array (Tag /\ Array Tag))
-    | Table (Array Tag) (Array (Array Tag))
-    | WithId WrapKind ChunkId Tag
-    | WithClass WrapKind ChunkClass Tag
+    -- | Table (Array (Node /\ Array Node))
+    | Table (Array Node) (Array (Array Node))
+    | WithId WrapKind ChunkId Node
+    | WithClass WrapKind ChunkClass Node
     | Hr
     | Newpage
     | Pagebreak (Maybe Int)
-    | Custom String (Array (String /\ String)) Tag
+    | Custom String (Array (String /\ String)) Node
     | Stamp Timestamp
 
 
@@ -216,119 +216,124 @@ derive instance Eq ChunkId
 derive instance Eq ChunkClass
 derive instance Eq WrapKind
 derive instance Eq ImageSide
-derive instance Eq Tag
+derive instance Eq Node
 
 
-instance Semigroup Tag where
-    append :: Tag -> Tag -> Tag
+-- | The old name of `Node`, kept for a while: `Node` doesn't mix with the tags (labels) of the projects using it.
+-- | Being an alias, it has no constructors: `import Data.Text.Format (Tag(..))` has to be `(Node(..))` now.
+type Tag = Node
+
+
+instance Semigroup Node where
+    append :: Node -> Node -> Node
     append = Pair
 
 
-hr :: Tag
+hr :: Node
 hr = Hr
 
 
-nil :: Tag
+nil :: Node
 nil = Empty
 
 
-s :: String -> Tag
+s :: String -> Node
 s = plain
 
 
-plain :: String -> Tag
+plain :: String -> Node
 plain = Plain
 
 
-lefts :: String -> Tag
+lefts :: String -> Node
 lefts = left <<< plain
 
 
-left :: Tag -> Tag
+left :: Node -> Node
 left = Align Left
 
 
-rights :: String -> Tag
+rights :: String -> Node
 rights = right <<< plain
 
 
-right :: Tag -> Tag
+right :: Node -> Node
 right = Align Right
 
 
-centers :: String -> Tag
+centers :: String -> Node
 centers = center <<< plain
 
 
-center :: Tag -> Tag
+center :: Node -> Node
 center = Align Center
 
 
-bolds :: String -> Tag
+bolds :: String -> Node
 bolds = bold <<< plain
 
 
-bold :: Tag -> Tag
+bold :: Node -> Node
 bold = Format Bold
 
 
-em :: Tag -> Tag
+em :: Node -> Node
 em = Format Emphasis
 
 
-i :: Tag -> Tag
+i :: Node -> Node
 i = Format Emphasis
 
 
-u :: Tag -> Tag
+u :: Node -> Node
 u = Format Underline
 
 
-thru :: Tag -> Tag
+thru :: Node -> Node
 thru = Format Strikethrough
 
 
-mono :: Tag -> Tag
+mono :: Node -> Node
 mono = Format Monospaced
 
 
-underlines :: String -> Tag
+underlines :: String -> Node
 underlines = underline <<< plain
 
 
-underline :: Tag -> Tag
+underline :: Node -> Node
 underline = Format Underline
 
 
-blinks :: String -> Tag
+blinks :: String -> Node
 blinks = blink <<< plain
 
 
-blink :: Tag -> Tag
+blink :: Node -> Node
 blink = Format Blink
 
 
-inverses :: String -> Tag
+inverses :: String -> Node
 inverses = inverse <<< plain
 
 
-inverse :: Tag -> Tag
+inverse :: Node -> Node
 inverse = Format Inverse
 
 
-invisibles :: String -> Tag
+invisibles :: String -> Node
 invisibles = invisible <<< plain
 
 
-invisible :: Tag -> Tag
+invisible :: Node -> Node
 invisible = Format Invisible
 
 
-wrap :: Tag -> Tag -> Tag -> Tag
+wrap :: Node -> Node -> Node -> Node
 wrap = Wrap
 
 
-wraps :: String -> String -> Tag -> Tag
+wraps :: String -> String -> Node -> Node
 wraps l r = Wrap (Plain l) (Plain r)
 
 
@@ -336,7 +341,7 @@ url :: String -> Url
 url = Url
 
 
-link :: Url -> Tag -> Tag
+link :: Url -> Node -> Node
 link = Format <<< Link
 
 
@@ -348,27 +353,27 @@ auto_ip :: ImageParams
 auto_ip = ImageParams { width : Auto, height : Auto, caption : Caption "" }
 
 
-img :: Url -> Tag
+img :: Url -> Node
 img = imgp auto_ip
 
 
-imgc :: Caption -> Url -> Tag
+imgc :: Caption -> Url -> Node
 imgc = imgp <<< cauto
 
 
-imgp :: ImageParams -> Url -> Tag
+imgp :: ImageParams -> Url -> Node
 imgp par = Image par
 
 
-iimg :: Url -> Tag -> Tag
+iimg :: Url -> Node -> Node
 iimg = iimgp auto_ip
 
 
-iimgc :: Caption -> Url -> Tag -> Tag
+iimgc :: Caption -> Url -> Node -> Node
 iimgc caption = iimgp $ ImageParams { width : Auto, height : Auto, caption  }
 
 
-iimgp :: ImageParams -> Url -> Tag -> Tag
+iimgp :: ImageParams -> Url -> Node -> Node
 iimgp par = Format <<< InlineImage par
 
 
@@ -384,60 +389,60 @@ cauto :: Caption -> ImageParams
 cauto caption = ImageParams { width : Auto, height : Auto, caption }
 
 
-ftn :: String -> Tag -> Tag
+ftn :: String -> Node -> Node
 ftn = Format <<< Footnote <<< FootnoteId <<< E.Right
 
 
-ftni :: Int -> Tag -> Tag
+ftni :: Int -> Node -> Node
 ftni = Format <<< Footnote <<< FootnoteId <<< E.Left
 
 
-to_ftn :: String -> Tag -> Tag
+to_ftn :: String -> Node -> Node
 to_ftn = Format <<< LinkTo <<< FootnoteId <<< E.Right
 
 
-to_ftni :: Int -> Tag -> Tag
+to_ftni :: Int -> Node -> Node
 to_ftni = Format <<< LinkTo <<< FootnoteId <<< E.Left
 
 
 
-h :: Int -> Tag -> Tag
+h :: Int -> Node -> Node
 h lvl = Format $ Header (hLevelFromInt lvl) Nothing
 
 
-h' :: Int -> String -> Tag -> Tag
+h' :: Int -> String -> Node -> Node
 h' lvl = Format <<< Header (hLevelFromInt lvl) <<< Just <<< Anchor
 
 
-h1 = h 1 :: Tag -> Tag
-h2 = h 2 :: Tag -> Tag
-h3 = h 3 :: Tag -> Tag
-h4 = h 4 :: Tag -> Tag
-h5 = h 5 :: Tag -> Tag
-h6 = h 6 :: Tag -> Tag
+h1 = h 1 :: Node -> Node
+h2 = h 2 :: Node -> Node
+h3 = h 3 :: Node -> Node
+h4 = h 4 :: Node -> Node
+h5 = h 5 :: Node -> Node
+h6 = h 6 :: Node -> Node
 
 
-h1' = h' 1 :: String -> Tag -> Tag
-h2' = h' 2 :: String -> Tag -> Tag
-h3' = h' 3 :: String -> Tag -> Tag
-h4' = h' 4 :: String -> Tag -> Tag
-h5' = h' 5 :: String -> Tag -> Tag
-h6' = h' 6 :: String -> Tag -> Tag
+h1' = h' 1 :: String -> Node -> Node
+h2' = h' 2 :: String -> Node -> Node
+h3' = h' 3 :: String -> Node -> Node
+h4' = h' 4 :: String -> Node -> Node
+h5' = h' 5 :: String -> Node -> Node
+h6' = h' 6 :: String -> Node -> Node
 
 
-define :: String -> Tag -> Tag
+define :: String -> Node -> Node
 define = Format <<< Define <<< Term <<< Plain
 
 
-dt :: Tag -> Tag -> TermAndDefinition
+dt :: Node -> Node -> TermAndDefinition
 dt term def = TAndD $ Term term /\ Definition def
 
 
-dl :: Array TermAndDefinition -> Tag
+dl :: Array TermAndDefinition -> Node
 dl = DefList
 
 
-f :: Format -> Tag -> Tag
+f :: Format -> Node -> Node
 f = Format
 
 
@@ -452,103 +457,103 @@ nalpha = AlphaInv :: Bullet
 bcustom = BCustom :: String -> Bullet
 
 
-list :: Tag -> Array Tag -> Tag
+list :: Node -> Array Node -> Node
 list = List Dash
 
 
-list_ :: Array Tag -> Tag
+list_ :: Array Node -> Node
 list_ = List Dash Empty
 
 
-listb :: Bullet -> Tag -> Array Tag -> Tag
+listb :: Bullet -> Node -> Array Node -> Node
 listb = List
 
 
-listb_ :: Bullet -> Array Tag -> Tag
+listb_ :: Bullet -> Array Node -> Node
 listb_ bul = List bul Empty
 
 
-stack :: Array Tag -> Tag
+stack :: Array Node -> Node
 stack = Para
 
 
-paras :: Array Tag -> Tag
+paras :: Array Node -> Node
 paras = joinWith blank
 
 
-fgcs :: Color -> String -> Tag
+fgcs :: Color -> String -> Node
 fgcs c = fgc c <<< plain
 
 
-fgc :: Color -> Tag -> Tag
+fgc :: Color -> Node -> Node
 fgc = Format <<< Fg <<< E.Right
 
 
-fgs :: String -> String -> Tag
+fgs :: String -> String -> Node
 fgs cs = fg cs <<< plain
 
 
-fg :: String -> Tag -> Tag
+fg :: String -> Node -> Node
 fg = Format <<< Fg <<< E.Left
 
 
-bgcs :: Color -> String -> Tag
+bgcs :: Color -> String -> Node
 bgcs c = bgc c <<< plain
 
 
-bgc :: Color -> Tag -> Tag
+bgc :: Color -> Node -> Node
 bgc = Format <<< Bg <<< E.Right
 
 
-bgs :: String -> String -> Tag
+bgs :: String -> String -> Node
 bgs cs = bg cs <<< plain
 
 
-bg :: String -> Tag -> Tag
+bg :: String -> Node -> Node
 bg = Format <<< Bg <<< E.Left
 
 
-split :: Tag -> Tag -> Tag
+split :: Node -> Node -> Node
 split = Split
 
 
-nl :: Tag
+nl :: Node
 nl = Newline
 
 
-nest :: Int -> Array Tag -> Tag
+nest :: Int -> Array Node -> Node
 nest n = Nest $ Indent n
 
 
-indent :: Int -> Tag -> Tag
+indent :: Int -> Node -> Node
 indent n = nest n <<< singleton
 
 
-group :: Array Tag -> Tag
+group :: Array Node -> Node
 group = nest 0
 
 
-joinWith :: Tag -> Array Tag -> Tag
+joinWith :: Node -> Array Node -> Node
 joinWith = Join
 
 
-code :: String -> String -> Tag
+code :: String -> String -> Node
 code pl = Format (Code $ ProgrammingLanguage pl) <<< Plain
 
 
-tableh :: Array Tag -> Array (Array Tag) -> Tag
+tableh :: Array Node -> Array (Array Node) -> Node
 tableh = Table
 
 
-table :: Array (Array Tag) -> Tag
+table :: Array (Array Node) -> Node
 table = tableh []
 
 
-quote :: Tag -> Tag
+quote :: Node -> Node
 quote = Format $ Quote Nothing
 
 
-quote_by :: QuoteOf -> Tag -> Tag
+quote_by :: QuoteOf -> Node -> Node
 quote_by = Format <<< Quote <<< Just
 
 
@@ -556,64 +561,64 @@ of_ :: String -> QuoteOf
 of_ = QuoteOf
 
 
-space :: Tag
+space :: Node
 space = plain " "
 
 
-mark :: Tag -> Tag -> Tag
+mark :: Node -> Node -> Node
 mark m c = m <> space <> c
 
 
-sub :: Tag -> Tag
+sub :: Node -> Node
 sub = Format $ Sub
 
 
-sup :: Tag -> Tag
+sup :: Node -> Node
 sup = Format $ Sup
 
 
-newpage :: Tag
+newpage :: Node
 newpage = Newpage
 
 
-pagebreak :: Tag
+pagebreak :: Node
 pagebreak = Pagebreak Nothing
 
 
-pagebreakAt :: Int -> Tag
+pagebreakAt :: Int -> Node
 pagebreakAt = Pagebreak <<< Just
 
 
-id :: String -> Tag -> Tag
+id :: String -> Node -> Node
 id = WithId Inline <<< ChunkId
 
 
-_class :: String -> Tag -> Tag
+_class :: String -> Node -> Node
 _class = WithClass Inline <<< ChunkClass
 
 
-bl_id :: String -> Tag -> Tag
+bl_id :: String -> Node -> Node
 bl_id = WithId Block <<< ChunkId
 
 
-bl_class :: String -> Tag -> Tag
+bl_class :: String -> Node -> Node
 bl_class = WithClass Block <<< ChunkClass
 
 
-custom :: String -> Tag -> Tag
+custom :: String -> Node -> Node
 custom name = Custom name []
 
 
-custom_ :: String -> Array (String /\ String) -> Tag -> Tag
+custom_ :: String -> Array (String /\ String) -> Node -> Node
 custom_ = Custom
 
 
-_null :: Tag -> Tag
+_null :: Node -> Node
 _null = identity -- to mark some tag with a plan to replace it with another one in future
 
 
 -- TODO: also convert to tree
-traverse :: (Tag -> Tag) -> Tag -> Tag
+traverse :: (Node -> Node) -> Node -> Node
 traverse f = case _ of
     Format format tag -> f $ Format format $ traverse f tag
     Align align tag -> f $ Align align $ traverse f tag
@@ -644,7 +649,7 @@ traverse f = case _ of
 
 
 
-stamp :: When -> Moment -> Tag
+stamp :: When -> Moment -> Node
 stamp when from = Stamp $ Timestamp { when, from, to : Nothing, repeat : Nothing }
 
 
@@ -745,13 +750,13 @@ instance Show Timestamp where
     show = timestampToString
 
 
-levelUp :: Tag -> Tag
+levelUp :: Node -> Node
 levelUp = traverse $ case _ of
     Format (Header level anchor) tag -> Format (Header (fromMaybe top $ succ level) anchor) tag
     tag -> tag
 
 
-levelDown :: Tag -> Tag
+levelDown :: Node -> Node
 levelDown = traverse $ case _ of
     Format (Header level anchor) tag -> Format (Header (fromMaybe bottom $ pred level) anchor) tag
     tag -> tag
@@ -760,15 +765,15 @@ levelDown = traverse $ case _ of
 -- TODO: indent left / right
 
 
-blank :: Tag
+blank :: Node
 blank = nl <> nl
 
 
 class Formatter a where
-    format :: a -> Tag
+    format :: a -> Node
 
 
-instance Formatter Tag where
+instance Formatter Node where
     format = identity
 
 
@@ -863,7 +868,7 @@ instance Show WrapKind where
         Inline -> "inline"
 
 
-instance Show Tag where
+instance Show Node where
     show = case _ of
         Empty -> just "empty"
         Plain str -> wrap "plain" str

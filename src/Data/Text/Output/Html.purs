@@ -12,7 +12,7 @@ import Data.Maybe (Maybe(..))
 import Data.Either (Either(..)) as E
 import Data.Tuple.Nested ((/\))
 import Data.Text.Format
-    ( Tag(..), Format(..), Align(..), Term(..), Definition(..), TermAndDefinition(..)
+    ( Node(..), Format(..), Align(..), Term(..), Definition(..), TermAndDefinition(..)
     , Url(..), HLevel(..), Anchor(..), FootnoteId(..), ProgrammingLanguage(..), Bullet(..)
     , Indent(..), ImageParams(..), ImageSide(..), QuoteOf(..), ChunkId(..), ChunkClass(..)
     , Timestamp(..), momentToIsoString, timestampToString
@@ -31,13 +31,13 @@ foreign import data Html :: OutputKind
 html = Proxy :: _ Html
 
 
-layout :: Tag -> Doc
+layout :: Node -> Doc
 layout = O.layout html
 
 
 instance Renderer Html where
 
-    supported :: Proxy Html -> Tag -> Support
+    supported :: Proxy Html -> Node -> Support
     supported _ = case _ of
         Empty -> S.Full
         Plain _ -> S.Full
@@ -76,7 +76,7 @@ instance Renderer Html where
         Custom _ _ _ -> S.Full
         Stamp _ -> S.Full
 
-    layout :: Proxy Html -> Tag -> Doc
+    layout :: Proxy Html -> Node -> Doc
     layout = const $ case _ of
         Empty -> D.nil
         Plain str -> D.text str
@@ -187,12 +187,12 @@ instance Renderer Html where
 
 
 
-singleLine :: Tag -> String
+singleLine :: Node -> String
 singleLine = layout >>> D.render { break : D.Space, indent : D.Empty }
 -- render = S.perform blessed { break : D.Space, indent : D.Empty }
 
 
-multiLine :: Tag -> String
+multiLine :: Node -> String
 multiLine = layout >>> D.render { break : D.All, indent : D.Spaces 2 }
 
 

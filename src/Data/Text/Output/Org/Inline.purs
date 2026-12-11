@@ -18,10 +18,10 @@ import Data.Array as Array
 import Data.String (joinWith) as String
 import Data.Tuple.Nested ((/\))
 
-import Data.Text.Format (Tag(..), Format(..), Url(..), Term(..), Definition(..), TermAndDefinition(..), timestampToOrgString)
+import Data.Text.Format (Node(..), Format(..), Url(..), Term(..), Definition(..), TermAndDefinition(..), timestampToOrgString)
 
 
-render :: Tag -> String
+render :: Node -> String
 render = case _ of
     Empty -> ""
     Plain str -> str
@@ -49,7 +49,7 @@ render = case _ of
         spaced tags = String.joinWith " " $ Array.filter (_ /= "") $ render <$> tags
 
 
-renderFormat :: Format -> Tag -> String
+renderFormat :: Format -> Node -> String
 renderFormat format inner =
     case format of
         Bold -> wrap "*"

@@ -10,7 +10,7 @@ import Data.Newtype (unwrap)
 import Data.Text.Doc (Doc)
 import Data.Text.Doc as D
 import Data.Text.Format
-    ( Tag(..), Format(..), Align(..), Term(..), Definition(..), Url(..), HLevel(..), Anchor(..)
+    ( Node(..), Format(..), Align(..), Term(..), Definition(..), Url(..), HLevel(..), Anchor(..)
     , FootnoteId(..), ProgrammingLanguage(..), Indent(..), TermAndDefinition(..), Bullet(..)
     , ImageParams(..), ImageSide(..), QuoteOf(..), ChunkId(..), WrapKind(..)
     , bulletPrefix, hLevelToInt, timestampToOrgString
@@ -29,17 +29,17 @@ foreign import data Org :: OutputKind
 org = Proxy :: _ Org
 
 
-layout :: Tag -> Doc
+layout :: Node -> Doc
 layout = O.layout org
 
 -- FIXME: use Data.Text.Format.Org helpers
 instance Renderer Org where
 
-    supported :: Proxy Org -> Tag -> Support
+    supported :: Proxy Org -> Node -> Support
     supported _ = case _ of
         _ -> S.Full -- FIXME
 
-    layout :: Proxy Org -> Tag -> Doc
+    layout :: Proxy Org -> Node -> Doc
     layout = const $ case _ of
         Empty -> D.nil
         Plain str -> D.text str

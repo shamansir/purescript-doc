@@ -8,4 +8,5 @@
 /.purs*
 /.psa*
 /.spago
+.DS_Store
 ref

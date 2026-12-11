@@ -8,7 +8,7 @@ import Data.String as String
 
 import Type.Proxy (Proxy)
 
-import Data.Text.Format (Tag(..), class Formatter, format)
+import Data.Text.Format (Node(..), class Formatter, format)
 import Data.Text.Doc (Doc)
 import Data.Text.Doc (Doc(..), Options, render) as Doc
 
@@ -35,13 +35,13 @@ class ToDoc a where
 
 
 class FormatterBy (x :: OutputKind) a where
-    formatBy :: Proxy x -> a -> Tag
+    formatBy :: Proxy x -> a -> Node
 
 
 class Renderer (x :: OutputKind) where
     -- options :: Proxy x -> Options
-    supported :: Proxy x -> Tag -> Support
-    layout :: Proxy x -> Tag -> Doc
+    supported :: Proxy x -> Node -> Support
+    layout :: Proxy x -> Node -> Doc
 
 
 class Renderer x <= Format (x :: OutputKind) a | x -> a where
